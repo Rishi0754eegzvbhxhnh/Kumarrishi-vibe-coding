@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <!-- Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar / Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database animate-pulse"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery</h1>
+                    <span>Release Notes Hub</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div class="cache-status" id="cacheStatus">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span id="cacheText">Checking status...</span>
+                </div>
+                
+                <button class="btn btn-refresh" id="refreshBtn" title="Force Refresh Feed">
+                    <i class="fa-solid fa-arrows-rotate" id="refreshIcon"></i>
+                    <span>Refresh</span>
+                </button>
+                
+                <button class="btn btn-theme" id="themeToggle" title="Toggle Theme">
+                    <i class="fa-solid fa-sun" id="themeIcon"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-main">
+            <!-- Sidebar for Filters & Search -->
+            <aside class="filter-sidebar">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="searchInput" placeholder="Search release notes...">
+                    <button class="clear-search" id="clearSearch" style="display: none;">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                
+                <div class="filter-section">
+                    <h3>Categories</h3>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-type="all">
+                            <span class="btn-label">All Updates</span>
+                            <span class="count" id="count-all">0</span>
+                        </button>
+                        <button class="filter-btn" data-type="Feature">
+                            <span class="badge badge-feature"></span>
+                            <span class="btn-label">Features</span>
+                            <span class="count" id="count-Feature">0</span>
+                        </button>
+                        <button class="filter-btn" data-type="Change">
+                            <span class="badge badge-change"></span>
+                            <span class="btn-label">Changes</span>
+                            <span class="count" id="count-Change">0</span>
+                        </button>
+                        <button class="filter-btn" data-type="Announcement">
+                            <span class="badge badge-announcement"></span>
+                            <span class="btn-label">Announcements</span>
+                            <span class="count" id="count-Announcement">0</span>
+                        </button>
+                        <button class="filter-btn" data-type="Issue">
+                            <span class="badge badge-issue"></span>
+                            <span class="btn-label">Issues</span>
+                            <span class="count" id="count-Issue">0</span>
+                        </button>
+                        <button class="filter-btn" data-type="Breaking">
+                            <span class="badge badge-breaking"></span>
+                            <span class="btn-label">Breaking Changes</span>
+                            <span class="count" id="count-Breaking">0</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <h3>Time Period</h3>
+                    <div class="time-filters">
+                        <label class="time-radio">
+                            <input type="radio" name="timePeriod" value="all" checked>
+                            <span>All Time</span>
+                        </label>
+                        <label class="time-radio">
+                            <input type="radio" name="timePeriod" value="7d">
+                            <span>Last 7 Days</span>
+                        </label>
+                        <label class="time-radio">
+                            <input type="radio" name="timePeriod" value="30d">
+                            <span>Last 30 Days</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="sidebar-footer">
+                    <p>Designed for Data Engineers & Architects</p>
+                </div>
+            </aside>
+
+            <!-- Release Notes Content List -->
+            <section class="content-area">
+                <div class="content-header">
+                    <div class="result-stats">
+                        Showing <strong id="visibleCount">0</strong> of <strong id="totalCount">0</strong> updates
+                    </div>
+                    <div class="selection-actions" id="bulkSelectionActions" style="display: none;">
+                        <span id="selectionLabel">0 updates selected</span>
+                        <button class="btn btn-sm btn-clear" id="clearSelectionBtn">Clear</button>
+                        <button class="btn btn-sm btn-tweet-bulk" id="tweetBulkBtn">
+                            <i class="fa-brands fa-x-twitter"></i> Tweet Selected
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Feed loading skeleton (animated shimmers) -->
+                <div class="skeleton-loader" id="skeletonLoader">
+                    <div class="skeleton-card">
+                        <div class="skeleton-line title"></div>
+                        <div class="skeleton-line text"></div>
+                        <div class="skeleton-line text-short"></div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-line title"></div>
+                        <div class="skeleton-line text"></div>
+                        <div class="skeleton-line text-short"></div>
+                    </div>
+                    <div class="skeleton-card">
+                        <div class="skeleton-line title"></div>
+                        <div class="skeleton-line text"></div>
+                        <div class="skeleton-line text-short"></div>
+                    </div>
+                </div>
+
+                <!-- Actual notes container -->
+                <div class="notes-container" id="notesContainer"></div>
+
+                <!-- No Results screen -->
+                <div class="no-results" id="noResults" style="display: none;">
+                    <i class="fa-solid fa-hourglass-empty"></i>
+                    <h2>No updates match your filters</h2>
+                    <p>Try clearing your search query or choosing a different category filter.</p>
+                    <button class="btn btn-primary" id="resetFiltersBtn">Reset Filters</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Twitter Composer Modal -->
+    <div class="modal-overlay" id="tweetModal" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fa-brands fa-x-twitter"></i>
+                    <span>Tweet Composer</span>
+                </div>
+                <button class="modal-close" id="closeModalBtn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="tweet-composer-container">
+                    <!-- User Info Mockup -->
+                    <div class="user-avatar-mock">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                    <div class="tweet-editor-wrapper">
+                        <textarea id="tweetTextarea" placeholder="What's happening in BigQuery?"></textarea>
+                        
+                        <div class="tweet-preview-notice">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <span>This text will be transferred directly to X (formerly Twitter).</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <div class="character-progress-container">
+                    <span id="charCounter" class="char-counter">0 / 280</span>
+                    <div class="progress-ring-wrapper">
+                        <svg class="progress-ring" width="30" height="30">
+                            <circle class="progress-ring-bg" stroke="#eff3f4" stroke-width="3" fill="transparent" r="10" cx="15" cy="15"/>
+                            <circle class="progress-ring-circle" id="progressRing" stroke="#1d9bf0" stroke-width="3" fill="transparent" r="10" cx="15" cy="15"/>
+                        </svg>
+                    </div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button class="btn btn-secondary" id="copyTweetBtn" title="Copy to Clipboard">
+                        <i class="fa-solid fa-copy"></i> Copy Text
+                    </button>
+                    <button class="btn btn-tweet-submit" id="submitTweetBtn">
+                        <span>Tweet</span> <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- App JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
