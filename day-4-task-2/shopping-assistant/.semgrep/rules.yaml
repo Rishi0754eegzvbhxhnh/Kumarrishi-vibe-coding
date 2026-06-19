@@ -1,0 +1,7 @@
+rules:
+  - id: detect-hardcoded-google-api-key
+    pattern-regex: 'AIzaSy[A-Za-z0-9_\-]*'
+    message: "Detected a hardcoded Google API key prefix. To prevent credentials leaks, avoid storing API keys directly in source code. Retrieve them from environment variables or a secure secret manager."
+    languages:
+      - python
+    severity: ERROR
